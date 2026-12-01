@@ -12,6 +12,8 @@ defaults:
     values:
       layout: story
       render_with_liquid: false
-      markdown: false
+kramdown:
+  hard_wrap: true
 exclude:
+  - content/stories
   - README.md
