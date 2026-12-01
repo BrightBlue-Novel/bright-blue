@@ -21,3 +21,43 @@ jobs:
           grep -F '投稿テスト01' _site/index.html
           grep -F 'これはBright Blue図書館の投稿テストです。' _site/stories/01/index.html
           grep -F '改行が正しく保存されるか確認しています。' _site/stories/01/index.html
+      - name: Verify series and chapter grouping
+        run: |
+          python3 - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          class Cards(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.cards = []
+                  self.card = None
+                  self.tag = None
+              def handle_starttag(self, tag, attrs):
+                  if tag == 'article':
+                      self.card = []
+                  if tag in ('h3', 'h4', 'a'):
+                      self.tag = tag
+              def handle_endtag(self, tag):
+                  if tag == 'article':
+                      self.cards.append(self.card)
+                      self.card = None
+                  if tag == self.tag:
+                      self.tag = None
+              def handle_data(self, data):
+                  if self.card is not None and self.tag and data.strip():
+                      self.card.append((self.tag, data.strip()))
+          p = Cards()
+          p.feed(Path('_site/index.html').read_text())
+          assert p.cards == [
+              [('h3','Bright Blue'),('a','投稿テスト01'),('h4','試験編'),('a','BB分類テスト02'),('a','BB分類テスト03')],
+              [('h3','Deep Blue'),('a','DB分類テスト01')]
+          ], p.cards
+          for name in ('test-bb-02','test-bb-03','test-db-01'):
+              assert Path('_site/stories',name,'index.html').is_file(), name
+          html = Path('_site/stories/test-bb-02/index.html').read_text()
+          for line in ('　これは字下げの試験です。','　これは改行の試験です。','　これは空行の試験です。'):
+              assert line in html, line
+          assert '<br' in html, 'Missing line break'
+          assert html.count('<p>') >= 2, 'Missing paragraph separation'
+          print('Series, chapter and Japanese formatting checks passed')
+          PY
