@@ -1,0 +1,23 @@
+name: Test Jekyll library
+on:
+  push:
+    branches:
+      - kain-pages-cms-setup-20261124
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/jekyll-build-pages@v1
+        with:
+          source: ./
+          destination: ./_site
+      - name: Verify generated story and index
+        run: |
+          test -f _site/stories/01/index.html
+          grep -F '投稿テスト01' _site/index.html
+          grep -F 'これはBright Blue図書館の投稿テストです。' _site/stories/01/index.html
+          grep -F '改行が正しく保存されるか確認しています。' _site/stories/01/index.html
