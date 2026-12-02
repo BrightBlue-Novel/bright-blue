@@ -95,3 +95,22 @@ jobs:
           assert.ok(html.includes('assets/txt-import.js'));
           assert.ok(fs.existsSync('_site/assets/txt-import.js'));
           JS
+      - name: Verify local manuscript preview
+        run: |
+          node - <<'JS'
+          const assert = require('node:assert/strict');
+          const fs = require('node:fs');
+          const {renderPreview} = require('./assets/txt-import.js');
+          const nodes={title:{},meta:{},body:{}};
+          const body='　字下げ\n\n　空行\n<script>test</script>';
+          renderPreview(nodes,{title:'試読',series:'Bright Blue',chapter:'試験編',body});
+          assert.equal(nodes.title.textContent,'試読');
+          assert.equal(nodes.meta.textContent,'Bright Blue / 試験編');
+          assert.equal(nodes.body.textContent,body);
+          renderPreview(nodes,{title:'',series:'Deep Blue',chapter:'',body:''});
+          assert.equal(nodes.meta.textContent,'Deep Blue');
+          assert.equal(nodes.body.textContent,'');
+          const html=fs.readFileSync('_site/author/import/index.html','utf8');
+          for(const id of ['story-title','story-series','story-chapter','preview-toggle','preview','preview-meta','preview-title','preview-body']) assert.ok(html.includes('id="'+id+'"'),id);
+          assert.ok(html.includes('white-space:pre-wrap'));
+          JS
