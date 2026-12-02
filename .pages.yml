@@ -10,7 +10,7 @@ content:
     type: collection
     path: content/_stories
     format: yaml-frontmatter
-    filename: "{primary}.md"
+    filename: "{primary}.html"
     fields:
       - name: title
         label: エピソードタイトル
@@ -30,6 +30,10 @@ content:
         type: number
         required: true
         description: "シリーズ内の順番。10、20、30のように指定すると後から挿入できます"
+      - name: render_with_liquid
+        type: boolean
+        label: Liquid変換（オフのまま）
+        default: false
       - name: body
         label: 本文
         type: text
