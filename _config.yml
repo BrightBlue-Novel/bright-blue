@@ -10,6 +10,7 @@ defaults:
       path: ""
       type: stories
     values:
+      order: 999999
       layout: story
       render_with_liquid: false
 kramdown:
