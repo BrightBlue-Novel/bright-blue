@@ -61,3 +61,21 @@ jobs:
           assert html.count('<p>') >= 2, 'Missing paragraph separation'
           print('Series, chapter, numeric ordering and Japanese formatting checks passed')
           PY
+      - name: Verify TXT export helper
+        run: |
+          node - <<'JS'
+          const assert = require('node:assert/strict');
+          const fs = require('node:fs');
+          const {manuscript,compile} = require('./assets/txt-download.js');
+          const raw = fs.readFileSync('content/_stories/test-bb-02.md','utf8');
+          const body = manuscript(raw);
+          assert.equal(body,'　これは字下げの試験です。\n　これは改行の試験です。\n\n　これは空行の試験です。\n');
+          assert.equal(manuscript('---\r\ntitle: test\r\n---\r\n　本文\r\n'),'　本文\r\n');
+          assert.ok(compile([{title:'一話'},{title:'二話'}],['本文A','本文B']).includes('本文A\n\n＝＝＝＝'));
+          const html=fs.readFileSync('_site/index.html','utf8');
+          assert.equal((html.match(/data-txt="single"/g)||[]).length,4);
+          assert.equal((html.match(/data-txt="series"/g)||[]).length,2);
+          assert.equal((html.match(/data-txt="chapter"/g)||[]).length,1);
+          assert.ok(html.includes('data-path="content/_stories/test-bb-02.md"'));
+          assert.ok(fs.existsSync('_site/assets/txt-download.js'));
+          JS
