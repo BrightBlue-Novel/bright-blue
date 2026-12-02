@@ -31,6 +31,7 @@
     .story p:not(.eyebrow){color:var(--muted);margin:0}
     .status{display:inline-block;border:1px solid #637d99;border-radius:999px;padding:3px 14px;font-size:.78rem;color:#d1dfef;margin-top:21px}
     button[data-txt]{background:#152841;color:var(--blue);border:1px solid var(--edge);border-radius:6px;padding:5px 10px;margin:4px;cursor:pointer;font:inherit;font-size:.85rem}
+    .author-link{display:inline-block;padding:10px 14px;border:1px solid var(--edge);border-radius:8px;margin-top:18px;text-decoration:none}
     .note{margin:42px 0 0;font-size:.88rem;color:var(--muted)}
     footer{text-align:center;border-top:1px solid var(--edge);padding:32px 18px 46px;color:#9db2cd;letter-spacing:.14em;font-family:Georgia,serif}
     @media(max-width:480px){.hero{padding-bottom:72px}.container{padding-top:46px}.eyebrow{letter-spacing:.16em}}
@@ -66,6 +67,7 @@
       </article>
       {% else %}<p>作品は準備中です。</p>{% endfor %}
     </section>
+    <aside aria-label="作者向け"><a class="author-link" href="{{ '/author/import/' | relative_url }}">作者向け：原稿取り込み・プレビュー</a></aside>
     <p class="note">この図書館は公開用の静的サイトです。原稿のバックアップは別途保管してください。</p>
   </main>
   <footer>Bright Blue</footer>
