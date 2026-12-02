@@ -1,5 +1,5 @@
-# Bright Blue library - Pages CMS trial configuration
-# Trial branch only. This does not publish stories to the website.
+# Bright Blue library - Pages CMS production configuration
+# Saving a story commits it to the public repository.
 media:
   input: media
   output: /bright-blue/media
