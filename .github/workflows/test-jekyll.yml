@@ -50,7 +50,8 @@ jobs:
           p.feed(Path('_site/index.html').read_text())
           assert p.cards == [
               [('h3','Bright Blue'),('a','投稿テスト01'),('h4','試験編'),('a','BB分類テスト03'),('a','BB分類テスト02')],
-              [('h3','Deep Blue'),('a','DB分類テスト01')]
+              [('h3','Deep Blue'),('a','DB分類テスト01')],
+              [('h3','検査専用'),('a','原文保存試験')]
           ], p.cards
           for name in ('test-bb-02','test-bb-03','test-db-01'):
               assert Path('_site/stories',name,'index.html').is_file(), name
@@ -73,8 +74,8 @@ jobs:
           assert.equal(manuscript('---\r\ntitle: test\r\n---\r\n　本文\r\n'),'　本文\r\n');
           assert.ok(compile([{title:'一話'},{title:'二話'}],['本文A','本文B']).includes('本文A\n\n＝＝＝＝'));
           const html=fs.readFileSync('_site/index.html','utf8');
-          assert.equal((html.match(/data-txt="single"/g)||[]).length,4);
-          assert.equal((html.match(/data-txt="series"/g)||[]).length,2);
+          assert.equal((html.match(/data-txt="single"/g)||[]).length,5);
+          assert.equal((html.match(/data-txt="series"/g)||[]).length,3);
           assert.equal((html.match(/data-txt="chapter"/g)||[]).length,1);
           assert.ok(html.includes('data-path="content/_stories/test-bb-02.md"'));
           assert.ok(fs.existsSync('_site/assets/txt-download.js'));
@@ -114,3 +115,28 @@ jobs:
           for(const id of ['story-title','story-series','story-chapter','preview-toggle','preview','preview-meta','preview-title','preview-body']) assert.ok(html.includes('id="'+id+'"'),id);
           assert.ok(html.includes('white-space:pre-wrap'));
           JS
+      - name: Verify manuscript fidelity
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from html.parser import HTMLParser
+          class Body(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.active = False
+                  self.parts = []
+              def handle_starttag(self, tag, attrs):
+                  if tag == 'article':
+                      self.active = True
+              def handle_endtag(self, tag):
+                  if tag == 'article':
+                      self.active = False
+              def handle_data(self, data):
+                  if self.active:
+                      self.parts.append(data)
+          raw = Path('content/_stories/test-format.md').read_text().split('---\n',2)[2]
+          p = Body()
+          p.feed(Path('_site/stories/test-format/index.html').read_text())
+          actual = ''.join(p.parts)
+          assert actual == raw, (repr(raw),repr(actual))
+          PY
