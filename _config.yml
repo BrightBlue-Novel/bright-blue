@@ -1,0 +1,20 @@
+title: Bright Blue
+lang: ja
+collections_dir: content
+collections:
+  stories:
+    output: true
+    permalink: /stories/:name/
+defaults:
+  - scope:
+      path: ""
+      type: stories
+    values:
+      order: 999999
+      layout: story
+      render_with_liquid: false
+kramdown:
+  hard_wrap: true
+exclude:
+  - content/stories
+  - README.md

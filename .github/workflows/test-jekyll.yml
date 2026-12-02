@@ -1,0 +1,228 @@
+name: Test Jekyll library
+on:
+  push:
+    branches:
+      - kain-pages-cms-setup-20261124
+      - main
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build actual library before fixture tests
+        uses: actions/jekyll-build-pages@v1
+        with:
+          source: ./
+          destination: ./_site_actual
+      - name: Verify actual library entry points
+        run: |
+          test -f _site_actual/index.html
+          test -f _site_actual/author/import/index.html
+          test -f _site_actual/assets/txt-download.js
+          test -f _site_actual/assets/txt-import.js
+  fixture-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Prepare isolated test manuscripts
+        run: |
+          python3 - <<'PY'
+          import json
+          import shutil
+          from pathlib import Path
+          folder = Path('content/_stories')
+          if folder.exists():
+              shutil.rmtree(folder)
+          folder.mkdir(parents=True)
+          fixtures = json.loads("{\"01.html\":\"---\\nrender_with_liquid: false\\ntitle: 投稿テスト01\\norder: 10\\nseries: Bright Blue\\n---\\nこれはBright Blue図書館の投稿テストです。\\n改行が正しく保存されるか確認しています。\",\"test-bb-02.html\":\"---\\nrender_with_liquid: false\\ntitle: BB分類テスト02\\norder: 30\\nseries: Bright Blue\\nchapter: 試験編\\n---\\n　これは字下げの試験です。\\n　これは改行の試験です。\\n\\n　これは空行の試験です。\\n\",\"test-bb-03.html\":\"---\\nrender_with_liquid: false\\ntitle: BB分類テスト03\\norder: 20\\nseries: Bright Blue\\nchapter: 試験編\\n---\\n分類確認用のダミー原稿です。\\n\",\"test-db-01.html\":\"---\\nrender_with_liquid: false\\ntitle: DB分類テスト01\\norder: 10\\nseries: Deep Blue\\n---\\n別シリーズの分類確認用です。\\n\",\"test-format.html\":\"---\\nrender_with_liquid: false\\ntitle: 原文保存試験\\nseries: 検査専用\\norder: 10\\n---\\n　字下げの確認。\\n\\n\\n　空行二つの確認。\\n\\n# 見出しではない文章\\n*強調ではない文章*\\n<架空の記号> & 記号\\n{{ literal }}\\n\",\"264b2f0e-3ac7-4c02-974e-5d669997eb05.html\":\"---\\nepisode_id: 264b2f0e-3ac7-4c02-974e-5d669997eb05\\ntitle: 重複試験01（編集済）\\nseries: Bright Blue\\nchapter: 衝突試験\\norder: 100\\nrender_with_liquid: false\\n---\\nこれはブライトブルー側の編集済み原稿です。\",\"36f01cc9-59ba-4518-abe9-57329306dbfb.html\":\"---\\nepisode_id: 36f01cc9-59ba-4518-abe9-57329306dbfb\\ntitle: 重複試験01\\nseries: Deep Blue\\nchapter: 衝突試験\\norder: 100\\nrender_with_liquid: false\\n---\\nこれはディープブルー側の試験原稿です。\"}")
+          for name, body in fixtures.items():
+              (folder / name).write_bytes(body.encode('utf-8'))
+          PY
+      - uses: actions/jekyll-build-pages@v1
+        with:
+          source: ./
+          destination: ./_site
+      - name: Verify generated story and index
+        run: |
+          test -f _site/stories/01/index.html
+          grep -F '投稿テスト01' _site/index.html
+          grep -F 'data-manuscript' _site/stories/01/index.html
+      - name: Verify series and chapter grouping
+        run: |
+          python3 - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          class Cards(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.cards = []
+                  self.card = None
+                  self.tag = None
+              def handle_starttag(self, tag, attrs):
+                  if tag == 'article':
+                      self.card = []
+                  if tag in ('h3', 'h4', 'a'):
+                      self.tag = tag
+              def handle_endtag(self, tag):
+                  if tag == 'article':
+                      self.cards.append(self.card)
+                      self.card = None
+                  if tag == self.tag:
+                      self.tag = None
+              def handle_data(self, data):
+                  if self.card is not None and self.tag and data.strip():
+                      self.card.append((self.tag, data.strip()))
+          p = Cards()
+          p.feed(Path('_site/index.html').read_text())
+          assert p.cards == [
+              [('h3','Bright Blue'),('a','投稿テスト01'),('h4','試験編'),('a','BB分類テスト03'),('a','BB分類テスト02'),('h4','衝突試験'),('a','重複試験01（編集済）')],
+              [('h3','Deep Blue'),('a','DB分類テスト01'),('h4','衝突試験'),('a','重複試験01')],
+              [('h3','検査専用'),('a','原文保存試験')]
+          ], p.cards
+          for name in ('test-bb-02','test-bb-03','test-db-01'):
+              assert Path('_site/stories',name,'index.html').is_file(), name
+          html = Path('_site/stories/test-bb-02/index.html').read_text()
+          assert 'white-space:pre-wrap' in html
+          assert 'data-path="content/_stories/test-bb-02.html"' in html
+          print('Series, chapter, numeric ordering and reader markup checks passed')
+          PY
+      - name: Verify TXT export helper
+        run: |
+          node - <<'JS'
+          const assert = require('node:assert/strict');
+          const fs = require('node:fs');
+          const {manuscript,compile} = require('./assets/txt-download.js');
+          const raw = fs.readFileSync('content/_stories/test-bb-02.html','utf8');
+          const body = manuscript(raw);
+          assert.equal(body,'　これは字下げの試験です。\n　これは改行の試験です。\n\n　これは空行の試験です。\n');
+          assert.equal(manuscript('---\r\ntitle: test\r\n---\r\n　本文\r\n'),'　本文\r\n');
+          assert.ok(compile([{title:'一話'},{title:'二話'}],['本文A','本文B']).includes('本文A\n\n＝＝＝＝'));
+          const html=fs.readFileSync('_site/index.html','utf8');
+          assert.equal((html.match(/data-txt="single"/g)||[]).length,7);
+          assert.equal((html.match(/data-txt="series"/g)||[]).length,3);
+          assert.equal((html.match(/data-txt="chapter"/g)||[]).length,3);
+          assert.ok(html.includes('data-path="content/_stories/test-bb-02.html"'));
+          assert.ok(fs.existsSync('_site/assets/txt-download.js'));
+          JS
+      - name: Verify TXT import editor
+        run: |
+          node - <<'JS'
+          const assert = require('node:assert/strict');
+          const fs = require('node:fs');
+          const {decode} = require('./assets/txt-import.js');
+          const sample = '　日本語の原稿。\n\n　次の段落。\n';
+          assert.equal(decode(Buffer.from(sample)),sample);
+          assert.equal(decode(Buffer.concat([Buffer.from([239,187,191]),Buffer.from(sample)])),sample);
+          assert.equal(decode(Uint8Array.from([0x82,0xa0]),'shift_jis'),'あ');
+          assert.throws(()=>decode(Uint8Array.from([0xff])));
+          const html=fs.readFileSync('_site/author/import/index.html','utf8');
+          for(const id of ['file','encoding','load','body','copy','status']) assert.ok(html.includes('id="'+id+'"'),id);
+          assert.ok(html.includes('assets/txt-import.js'));
+          assert.ok(fs.existsSync('_site/assets/txt-import.js'));
+          JS
+      - name: Verify local manuscript preview
+        run: |
+          node - <<'JS'
+          const assert = require('node:assert/strict');
+          const fs = require('node:fs');
+          const {renderPreview} = require('./assets/txt-import.js');
+          const nodes={title:{},meta:{},body:{}};
+          const body='　字下げ\n\n　空行\n<script>test</script>';
+          renderPreview(nodes,{title:'試読',series:'Bright Blue',chapter:'試験編',body});
+          assert.equal(nodes.title.textContent,'試読');
+          assert.equal(nodes.meta.textContent,'Bright Blue / 試験編');
+          assert.equal(nodes.body.textContent,body);
+          renderPreview(nodes,{title:'',series:'Deep Blue',chapter:'',body:''});
+          assert.equal(nodes.meta.textContent,'Deep Blue');
+          assert.equal(nodes.body.textContent,'');
+          const html=fs.readFileSync('_site/author/import/index.html','utf8');
+          for(const id of ['story-title','story-series','story-chapter','preview-toggle','preview','preview-meta','preview-title','preview-body']) assert.ok(html.includes('id="'+id+'"'),id);
+          assert.ok(html.includes('white-space:pre-wrap'));
+          JS
+      - name: Verify manuscript fidelity
+        run: |
+          node - <<'JS'
+          const assert = require('node:assert/strict');
+          const fs = require('node:fs');
+          const {loadManuscript,showManuscript} = require('./assets/txt-download.js');
+          (async()=>{
+            const path='content/_stories/test-format.html';
+            const raw=fs.readFileSync(path,'utf8');
+            const expected=raw.split('---\n').slice(2).join('---\n');
+            const html=fs.readFileSync('_site/stories/test-format/index.html','utf8');
+            assert.ok(html.includes('data-manuscript data-path="'+path+'"'));
+            assert.ok(html.includes('white-space:pre-wrap'));
+            const fetcher=async url=>{
+              assert.equal(url,'https://raw.githubusercontent.com/BrightBlue-Novel/bright-blue/test-revision/'+path);
+              return {ok:true,text:async()=>raw};
+            };
+            const node={dataset:{path}};
+            await showManuscript(node,'test-revision',fetcher);
+            assert.equal(node.textContent,expected);
+            assert.equal(await loadManuscript(path,'test-revision',fetcher),expected);
+            assert.ok(node.textContent.includes('{{ literal }}'));
+            await assert.rejects(loadManuscript(path,'test-revision',async()=>({ok:false})));
+          })().catch(e=>{console.error(e);process.exitCode=1;});
+          JS
+      - name: Verify TXT scope, order and edited manuscripts
+        run: |
+          python3 - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          import json
+          class Entries(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.series = []
+                  self.chapter = None
+              def handle_starttag(self, tag, attrs):
+                  a = dict(attrs)
+                  if tag == 'article' and 'data-series' in a:
+                      self.series.append({'entries': [], 'chapters': []})
+                  if tag == 'section' and 'data-chapter' in a:
+                      self.chapter = []
+                      self.series[-1]['chapters'].append(self.chapter)
+                  if tag == 'button' and a.get('data-txt') == 'single':
+                      entry = {k:a['data-'+k] for k in ('title','path','order')}
+                      self.series[-1]['entries'].append(entry)
+                      if self.chapter is not None:
+                          self.chapter.append(entry)
+              def handle_endtag(self, tag):
+                  if tag == 'section':
+                      self.chapter = None
+          p = Entries()
+          p.feed(Path('_site/index.html').read_text())
+          Path('/tmp/library-entries.json').write_text(json.dumps(p.series))
+          PY
+          node - <<'JS'
+          const assert=require('node:assert/strict');
+          const fs=require('node:fs');
+          const {collectEntries,exportText}=require('./assets/txt-download.js');
+          const groups=JSON.parse(fs.readFileSync('/tmp/library-entries.json','utf8'));
+          const fetcher=async url=>({ok:true,text:async()=>fs.readFileSync(decodeURIComponent(url.split('/test-revision/')[1]),'utf8')});
+          const nodes=entries=>entries.map(dataset=>({dataset}));
+          const scope=entries=>({querySelectorAll:()=>nodes(entries)});
+          const button=(type,entries)=>({dataset:{txt:type},closest:()=>scope(entries)});
+          const expectedBody=e=>fs.readFileSync(e.path,'utf8').split('---\n').slice(2).join('---\n');
+          const expectedBatch=entries=>entries.map(e=>'＝＝＝＝＝＝＝＝＝＝＝＝＝＝\n'+e.title+'\n＝＝＝＝＝＝＝＝＝＝＝＝＝＝\n\n'+expectedBody(e)).join('\n\n');
+          (async()=>{
+            assert.deepEqual(groups[0].entries.map(e=>e.title),['投稿テスト01','BB分類テスト03','BB分類テスト02','重複試験01（編集済）']);
+            for(const group of groups){
+              for(const [type,entries] of [['series',group.entries],...group.chapters.map(c=>['chapter',c])]){
+                const selected=collectEntries(button(type,entries));
+                assert.deepEqual(selected.map(e=>e.path),entries.map(e=>e.path));
+                assert.equal(await exportText(selected,false,'test-revision',fetcher),expectedBatch(entries));
+              }
+              for(const entry of group.entries){
+                const selected=collectEntries({dataset:{...entry,txt:'single'},closest:()=>null});
+                assert.equal(await exportText(selected,true,'test-revision',fetcher),expectedBody(entry));
+              }
+            }
+            assert.equal(expectedBody(groups[0].entries[3]),'これはブライトブルー側の編集済み原稿です。');
+            assert.equal(expectedBody(groups[1].entries[1]),'これはディープブルー側の試験原稿です。');
+            await assert.rejects(exportText(groups[0].entries,false,'test-revision',async()=>({ok:false})));
+          })().catch(e=>{console.error(e);process.exitCode=1});
+          JS

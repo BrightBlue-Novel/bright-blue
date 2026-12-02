@@ -1,0 +1,53 @@
+# Bright Blue library - Pages CMS production configuration
+# Saving a story commits it to the public repository.
+media:
+  input: media
+  output: /bright-blue/media
+
+content:
+  - name: stories
+    label: 小説・エピソード
+    type: collection
+    path: content/_stories
+    format: yaml-frontmatter
+    filename: "{episode_id}.html"
+    operations:
+      rename: false
+    fields:
+      - name: episode_id
+        label: 原稿管理ID（自動生成）
+        type: uuid
+        options:
+          editable: false
+          generate: false
+      - name: title
+        label: エピソードタイトル
+        type: string
+        required: true
+      - name: series
+        label: シリーズ名
+        type: string
+        required: true
+        description: "例：Bright Blue / Deep Blue"
+      - name: chapter
+        label: 章・編（任意）
+        type: string
+        description: "章が不要な話は空欄にしてください"
+      - name: order
+        label: 掲載順
+        type: number
+        required: true
+        description: "シリーズ内の順番。10、20、30のように指定すると後から挿入できます"
+      - name: render_with_liquid
+        type: boolean
+        label: Liquid変換（オフのまま）
+        default: false
+      - name: body
+        label: 本文
+        type: text
+        required: true
+        description: "小説の文章を貼り付けます。TXT原稿は図書館の author/import/ ページで読み込み・編集・コピーできます"
+    view:
+      fields: [title, series, chapter, order]
+      primary: title
+      sort: [order, title, series]

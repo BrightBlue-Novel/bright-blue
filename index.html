@@ -1,5 +1,7 @@
+---
+---
 <!doctype html>
-<html lang="ja">
+<html lang="ja" data-revision="{{ site.github.build_revision | default: 'main' | escape }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -28,6 +30,8 @@
     .story h3{font-size:1.32rem;margin:9px 0 8px;letter-spacing:.03em}
     .story p:not(.eyebrow){color:var(--muted);margin:0}
     .status{display:inline-block;border:1px solid #637d99;border-radius:999px;padding:3px 14px;font-size:.78rem;color:#d1dfef;margin-top:21px}
+    button[data-txt]{background:#152841;color:var(--blue);border:1px solid var(--edge);border-radius:6px;padding:5px 10px;margin:4px;cursor:pointer;font:inherit;font-size:.85rem}
+    .author-link{display:inline-block;padding:10px 14px;border:1px solid var(--edge);border-radius:8px;margin-top:18px;text-decoration:none}
     .note{margin:42px 0 0;font-size:.88rem;color:var(--muted)}
     footer{text-align:center;border-top:1px solid var(--edge);padding:32px 18px 46px;color:#9db2cd;letter-spacing:.14em;font-family:Georgia,serif}
     @media(max-width:480px){.hero{padding-bottom:72px}.container{padding-top:46px}.eyebrow{letter-spacing:.16em}}
@@ -45,15 +49,28 @@
     <section aria-labelledby="works-heading">
       <p class="section-label">LIBRARY / STORIES</p>
       <h2 id="works-heading">収蔵作品</h2>
-      <article class="story">
-        <p class="eyebrow">SHORT STORY 01</p>
-        <h3>新しい閑話（準備中）</h3>
-        <p>本文は準備中です。公開時に作品へのリンクを追加します。</p>
-        <span class="status">公開準備中</span>
+      {% assign series_groups = site.stories | group_by: "series" | sort: "name" %}
+      {% for series in series_groups %}
+      <article data-series class="story" style="margin-bottom:24px">
+        <h3>{{ series.name | escape }}</h3>
+        <button type="button" data-txt="series" data-filename="{{ series.name | escape }}_全話">全話 TXT</button>
+        {% assign ordered = series.items | sort: "order" %}
+        {% for story in ordered %}{% unless story.chapter and story.chapter != empty %}
+        <p><a href="{{ story.url | relative_url }}">{{ story.title | escape }}</a> <button type="button" data-txt="single" data-title="{{ story.title | escape }}" data-path="{{ story.path | prepend: "content/" | escape }}" data-order="{{ story.order }}" data-filename="{{ story.title | escape }}">TXT</button></p>
+        {% endunless %}{% endfor %}
+        {% assign chapters = ordered | group_by: "chapter" %}
+        {% for chapter in chapters %}{% if chapter.name != empty %}
+        <section data-chapter><h4>{{ chapter.name | escape }}</h4>
+        <button type="button" data-txt="chapter" data-filename="{{ series.name | escape }}_{{ chapter.name | escape }}">この編のTXT</button>
+        {% for story in chapter.items %}<p><a href="{{ story.url | relative_url }}">{{ story.title | escape }}</a> <button type="button" data-txt="single" data-title="{{ story.title | escape }}" data-path="{{ story.path | prepend: "content/" | escape }}" data-order="{{ story.order }}" data-filename="{{ story.title | escape }}">TXT</button></p>{% endfor %}
+        </section>{% endif %}{% endfor %}
       </article>
+      {% else %}<p>作品は準備中です。</p>{% endfor %}
     </section>
+    <aside aria-label="作者向け"><a class="author-link" href="{{ '/author/import/' | relative_url }}">作者向け：原稿取り込み・プレビュー</a></aside>
     <p class="note">この図書館は公開用の静的サイトです。原稿のバックアップは別途保管してください。</p>
   </main>
   <footer>Bright Blue</footer>
+<script src="{{ '/assets/txt-download.js' | relative_url }}" defer></script>
 </body>
 </html>
