@@ -25,12 +25,17 @@ content:
         label: 章・編（任意）
         type: string
         description: "章が不要な話は空欄にしてください"
+      - name: order
+        label: 掲載順
+        type: number
+        required: true
+        description: "シリーズ内の順番。10、20、30のように指定すると後から挿入できます"
       - name: body
         label: 本文
         type: text
         required: true
         description: "小説の文章を貼り付けます。TXTファイル取り込みは今後の追加機能です"
     view:
-      fields: [title, series, chapter]
+      fields: [title, series, chapter, order]
       primary: title
-      sort: [title, series]
+      sort: [order, title, series]
