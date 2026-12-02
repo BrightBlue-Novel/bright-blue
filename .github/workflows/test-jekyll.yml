@@ -48,8 +48,8 @@ jobs:
           p = Cards()
           p.feed(Path('_site/index.html').read_text())
           assert p.cards == [
-              [('h3','Bright Blue'),('a','投稿テスト01'),('h4','試験編'),('a','BB分類テスト03'),('a','BB分類テスト02')],
-              [('h3','Deep Blue'),('a','DB分類テスト01')],
+              [('h3','Bright Blue'),('a','投稿テスト01'),('h4','試験編'),('a','BB分類テスト03'),('a','BB分類テスト02'),('h4','衝突試験'),('a','重複試験01（編集済）')],
+              [('h3','Deep Blue'),('a','DB分類テスト01'),('h4','衝突試験'),('a','重複試験01')],
               [('h3','検査専用'),('a','原文保存試験')]
           ], p.cards
           for name in ('test-bb-02','test-bb-03','test-db-01'):
@@ -71,9 +71,9 @@ jobs:
           assert.equal(manuscript('---\r\ntitle: test\r\n---\r\n　本文\r\n'),'　本文\r\n');
           assert.ok(compile([{title:'一話'},{title:'二話'}],['本文A','本文B']).includes('本文A\n\n＝＝＝＝'));
           const html=fs.readFileSync('_site/index.html','utf8');
-          assert.equal((html.match(/data-txt="single"/g)||[]).length,5);
+          assert.equal((html.match(/data-txt="single"/g)||[]).length,7);
           assert.equal((html.match(/data-txt="series"/g)||[]).length,3);
-          assert.equal((html.match(/data-txt="chapter"/g)||[]).length,1);
+          assert.equal((html.match(/data-txt="chapter"/g)||[]).length,3);
           assert.ok(html.includes('data-path="content/_stories/test-bb-02.html"'));
           assert.ok(fs.existsSync('_site/assets/txt-download.js'));
           JS
@@ -136,4 +136,63 @@ jobs:
             assert.ok(node.textContent.includes('{{ literal }}'));
             await assert.rejects(loadManuscript(path,'test-revision',async()=>({ok:false})));
           })().catch(e=>{console.error(e);process.exitCode=1;});
+          JS
+      - name: Verify TXT scope, order and edited manuscripts
+        run: |
+          python3 - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          import json
+          class Entries(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.series = []
+                  self.chapter = None
+              def handle_starttag(self, tag, attrs):
+                  a = dict(attrs)
+                  if tag == 'article' and 'data-series' in a:
+                      self.series.append({'entries': [], 'chapters': []})
+                  if tag == 'section' and 'data-chapter' in a:
+                      self.chapter = []
+                      self.series[-1]['chapters'].append(self.chapter)
+                  if tag == 'button' and a.get('data-txt') == 'single':
+                      entry = {k:a['data-'+k] for k in ('title','path','order')}
+                      self.series[-1]['entries'].append(entry)
+                      if self.chapter is not None:
+                          self.chapter.append(entry)
+              def handle_endtag(self, tag):
+                  if tag == 'section':
+                      self.chapter = None
+          p = Entries()
+          p.feed(Path('_site/index.html').read_text())
+          Path('/tmp/library-entries.json').write_text(json.dumps(p.series))
+          PY
+          node - <<'JS'
+          const assert=require('node:assert/strict');
+          const fs=require('node:fs');
+          const {collectEntries,exportText}=require('./assets/txt-download.js');
+          const groups=JSON.parse(fs.readFileSync('/tmp/library-entries.json','utf8'));
+          const fetcher=async url=>({ok:true,text:async()=>fs.readFileSync(decodeURIComponent(url.split('/test-revision/')[1]),'utf8')});
+          const nodes=entries=>entries.map(dataset=>({dataset}));
+          const scope=entries=>({querySelectorAll:()=>nodes(entries)});
+          const button=(type,entries)=>({dataset:{txt:type},closest:()=>scope(entries)});
+          const expectedBody=e=>fs.readFileSync(e.path,'utf8').split('---\n').slice(2).join('---\n');
+          const expectedBatch=entries=>entries.map(e=>'＝＝＝＝＝＝＝＝＝＝＝＝＝＝\n'+e.title+'\n＝＝＝＝＝＝＝＝＝＝＝＝＝＝\n\n'+expectedBody(e)).join('\n\n');
+          (async()=>{
+            assert.deepEqual(groups[0].entries.map(e=>e.title),['投稿テスト01','BB分類テスト03','BB分類テスト02','重複試験01（編集済）']);
+            for(const group of groups){
+              for(const [type,entries] of [['series',group.entries],...group.chapters.map(c=>['chapter',c])]){
+                const selected=collectEntries(button(type,entries));
+                assert.deepEqual(selected.map(e=>e.path),entries.map(e=>e.path));
+                assert.equal(await exportText(selected,false,'test-revision',fetcher),expectedBatch(entries));
+              }
+              for(const entry of group.entries){
+                const selected=collectEntries({dataset:{...entry,txt:'single'},closest:()=>null});
+                assert.equal(await exportText(selected,true,'test-revision',fetcher),expectedBody(entry));
+              }
+            }
+            assert.equal(expectedBody(groups[0].entries[3]),'これはブライトブルー側の編集済み原稿です。');
+            assert.equal(expectedBody(groups[1].entries[1]),'これはディープブルー側の試験原稿です。');
+            await assert.rejects(exportText(groups[0].entries,false,'test-revision',async()=>({ok:false})));
+          })().catch(e=>{console.error(e);process.exitCode=1});
           JS
