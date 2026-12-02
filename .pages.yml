@@ -34,7 +34,7 @@ content:
         label: 本文
         type: text
         required: true
-        description: "小説の文章を貼り付けます。TXTファイル取り込みは今後の追加機能です"
+        description: "小説の文章を貼り付けます。TXT原稿は図書館の author/import/ ページで読み込み・編集・コピーできます"
     view:
       fields: [title, series, chapter, order]
       primary: title
