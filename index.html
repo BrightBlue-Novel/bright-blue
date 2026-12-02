@@ -51,7 +51,7 @@
       {% for series in series_groups %}
       <article class="story" style="margin-bottom:24px">
         <h3>{{ series.name | escape }}</h3>
-        {% assign ordered = series.items | sort: "path" %}
+        {% assign ordered = series.items | sort: "order" %}
         {% for story in ordered %}{% unless story.chapter and story.chapter != empty %}
         <p><a href="{{ story.url | relative_url }}">{{ story.title | escape }}</a></p>
         {% endunless %}{% endfor %}
