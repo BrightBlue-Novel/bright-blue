@@ -58,8 +58,8 @@ jobs:
           html = Path('_site/stories/test-bb-02/index.html').read_text()
           for line in ('　これは字下げの試験です。','　これは改行の試験です。','　これは空行の試験です。'):
               assert line in html, line
-          assert '<br' in html, 'Missing line break'
-          assert html.count('<p>') >= 2, 'Missing paragraph separation'
+          assert 'white-space:pre-wrap' in html
+          assert '　これは改行の試験です。\n\n　これは空行の試験です。' in html
           print('Series, chapter, numeric ordering and Japanese formatting checks passed')
           PY
       - name: Verify TXT export helper
@@ -68,7 +68,7 @@ jobs:
           const assert = require('node:assert/strict');
           const fs = require('node:fs');
           const {manuscript,compile} = require('./assets/txt-download.js');
-          const raw = fs.readFileSync('content/_stories/test-bb-02.md','utf8');
+          const raw = fs.readFileSync('content/_stories/test-bb-02.html','utf8');
           const body = manuscript(raw);
           assert.equal(body,'　これは字下げの試験です。\n　これは改行の試験です。\n\n　これは空行の試験です。\n');
           assert.equal(manuscript('---\r\ntitle: test\r\n---\r\n　本文\r\n'),'　本文\r\n');
@@ -77,7 +77,7 @@ jobs:
           assert.equal((html.match(/data-txt="single"/g)||[]).length,5);
           assert.equal((html.match(/data-txt="series"/g)||[]).length,3);
           assert.equal((html.match(/data-txt="chapter"/g)||[]).length,1);
-          assert.ok(html.includes('data-path="content/_stories/test-bb-02.md"'));
+          assert.ok(html.includes('data-path="content/_stories/test-bb-02.html"'));
           assert.ok(fs.existsSync('_site/assets/txt-download.js'));
           JS
       - name: Verify TXT import editor
@@ -134,9 +134,10 @@ jobs:
               def handle_data(self, data):
                   if self.active:
                       self.parts.append(data)
-          raw = Path('content/_stories/test-format.md').read_text().split('---\n',2)[2]
+          raw = Path('content/_stories/test-format.html').read_text().split('---\n',2)[2]
           p = Body()
           p.feed(Path('_site/stories/test-format/index.html').read_text())
           actual = ''.join(p.parts)
           assert actual == raw, (repr(raw),repr(actual))
+          assert '&lt;架空の記号&gt;' in Path('_site/stories/test-format/index.html').read_text()
           PY
