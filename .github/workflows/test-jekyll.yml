@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - kain-pages-cms-setup-20261124
+      - main
   workflow_dispatch:
 permissions:
   contents: read
@@ -11,6 +12,32 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+      - name: Build actual library before fixture tests
+        uses: actions/jekyll-build-pages@v1
+        with:
+          source: ./
+          destination: ./_site
+      - name: Verify actual library entry points
+        run: |
+          test -f _site/index.html
+          test -f _site/author/import/index.html
+          test -f _site/assets/txt-download.js
+          test -f _site/assets/txt-import.js
+          rm -rf _site
+      - name: Prepare isolated test manuscripts
+        run: |
+          python3 - <<'PY'
+          import json
+          import shutil
+          from pathlib import Path
+          folder = Path('content/_stories')
+          if folder.exists():
+              shutil.rmtree(folder)
+          folder.mkdir(parents=True)
+          fixtures = json.loads("{\"01.html\":\"---\\nrender_with_liquid: false\\ntitle: 投稿テスト01\\norder: 10\\nseries: Bright Blue\\n---\\nこれはBright Blue図書館の投稿テストです。\\n改行が正しく保存されるか確認しています。\",\"test-bb-02.html\":\"---\\nrender_with_liquid: false\\ntitle: BB分類テスト02\\norder: 30\\nseries: Bright Blue\\nchapter: 試験編\\n---\\n　これは字下げの試験です。\\n　これは改行の試験です。\\n\\n　これは空行の試験です。\\n\",\"test-bb-03.html\":\"---\\nrender_with_liquid: false\\ntitle: BB分類テスト03\\norder: 20\\nseries: Bright Blue\\nchapter: 試験編\\n---\\n分類確認用のダミー原稿です。\\n\",\"test-db-01.html\":\"---\\nrender_with_liquid: false\\ntitle: DB分類テスト01\\norder: 10\\nseries: Deep Blue\\n---\\n別シリーズの分類確認用です。\\n\",\"test-format.html\":\"---\\nrender_with_liquid: false\\ntitle: 原文保存試験\\nseries: 検査専用\\norder: 10\\n---\\n　字下げの確認。\\n\\n\\n　空行二つの確認。\\n\\n# 見出しではない文章\\n*強調ではない文章*\\n<架空の記号> & 記号\\n{{ literal }}\\n\",\"264b2f0e-3ac7-4c02-974e-5d669997eb05.html\":\"---\\nepisode_id: 264b2f0e-3ac7-4c02-974e-5d669997eb05\\ntitle: 重複試験01（編集済）\\nseries: Bright Blue\\nchapter: 衝突試験\\norder: 100\\nrender_with_liquid: false\\n---\\nこれはブライトブルー側の編集済み原稿です。\",\"36f01cc9-59ba-4518-abe9-57329306dbfb.html\":\"---\\nepisode_id: 36f01cc9-59ba-4518-abe9-57329306dbfb\\ntitle: 重複試験01\\nseries: Deep Blue\\nchapter: 衝突試験\\norder: 100\\nrender_with_liquid: false\\n---\\nこれはディープブルー側の試験原稿です。\"}")
+          for name, body in fixtures.items():
+              (folder / name).write_bytes(body.encode('utf-8'))
+          PY
       - uses: actions/jekyll-build-pages@v1
         with:
           source: ./
