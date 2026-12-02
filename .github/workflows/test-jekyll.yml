@@ -19,8 +19,7 @@ jobs:
         run: |
           test -f _site/stories/01/index.html
           grep -F '投稿テスト01' _site/index.html
-          grep -F 'これはBright Blue図書館の投稿テストです。' _site/stories/01/index.html
-          grep -F '改行が正しく保存されるか確認しています。' _site/stories/01/index.html
+          grep -F 'data-manuscript' _site/stories/01/index.html
       - name: Verify series and chapter grouping
         run: |
           python3 - <<'PY'
@@ -56,11 +55,9 @@ jobs:
           for name in ('test-bb-02','test-bb-03','test-db-01'):
               assert Path('_site/stories',name,'index.html').is_file(), name
           html = Path('_site/stories/test-bb-02/index.html').read_text()
-          for line in ('　これは字下げの試験です。','　これは改行の試験です。','　これは空行の試験です。'):
-              assert line in html, line
           assert 'white-space:pre-wrap' in html
-          assert '　これは改行の試験です。\n\n　これは空行の試験です。' in html
-          print('Series, chapter, numeric ordering and Japanese formatting checks passed')
+          assert 'data-path="content/_stories/test-bb-02.html"' in html
+          print('Series, chapter, numeric ordering and reader markup checks passed')
           PY
       - name: Verify TXT export helper
         run: |
@@ -117,27 +114,26 @@ jobs:
           JS
       - name: Verify manuscript fidelity
         run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          from html.parser import HTMLParser
-          class Body(HTMLParser):
-              def __init__(self):
-                  super().__init__()
-                  self.active = False
-                  self.parts = []
-              def handle_starttag(self, tag, attrs):
-                  if tag == 'article':
-                      self.active = True
-              def handle_endtag(self, tag):
-                  if tag == 'article':
-                      self.active = False
-              def handle_data(self, data):
-                  if self.active:
-                      self.parts.append(data)
-          raw = Path('content/_stories/test-format.html').read_text().split('---\n',2)[2]
-          p = Body()
-          p.feed(Path('_site/stories/test-format/index.html').read_text())
-          actual = ''.join(p.parts)
-          assert actual == raw, (repr(raw),repr(actual))
-          assert '&lt;架空の記号&gt;' in Path('_site/stories/test-format/index.html').read_text()
-          PY
+          node - <<'JS'
+          const assert = require('node:assert/strict');
+          const fs = require('node:fs');
+          const {loadManuscript,showManuscript} = require('./assets/txt-download.js');
+          (async()=>{
+            const path='content/_stories/test-format.html';
+            const raw=fs.readFileSync(path,'utf8');
+            const expected=raw.split('---\n').slice(2).join('---\n');
+            const html=fs.readFileSync('_site/stories/test-format/index.html','utf8');
+            assert.ok(html.includes('data-manuscript data-path="'+path+'"'));
+            assert.ok(html.includes('white-space:pre-wrap'));
+            const fetcher=async url=>{
+              assert.equal(url,'https://raw.githubusercontent.com/BrightBlue-Novel/bright-blue/test-revision/'+path);
+              return {ok:true,text:async()=>raw};
+            };
+            const node={dataset:{path}};
+            await showManuscript(node,'test-revision',fetcher);
+            assert.equal(node.textContent,expected);
+            assert.equal(await loadManuscript(path,'test-revision',fetcher),expected);
+            assert.ok(node.textContent.includes('{{ literal }}'));
+            await assert.rejects(loadManuscript(path,'test-revision',async()=>({ok:false})));
+          })().catch(e=>{console.error(e);process.exitCode=1;});
+          JS
