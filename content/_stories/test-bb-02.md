@@ -1,5 +1,6 @@
 ---
 title: BB分類テスト02
+order: 30
 series: Bright Blue
 chapter: 試験編
 ---
