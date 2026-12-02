@@ -16,14 +16,17 @@ jobs:
         uses: actions/jekyll-build-pages@v1
         with:
           source: ./
-          destination: ./_site
+          destination: ./_site_actual
       - name: Verify actual library entry points
         run: |
-          test -f _site/index.html
-          test -f _site/author/import/index.html
-          test -f _site/assets/txt-download.js
-          test -f _site/assets/txt-import.js
-          rm -rf _site
+          test -f _site_actual/index.html
+          test -f _site_actual/author/import/index.html
+          test -f _site_actual/assets/txt-download.js
+          test -f _site_actual/assets/txt-import.js
+  fixture-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
       - name: Prepare isolated test manuscripts
         run: |
           python3 - <<'PY'
