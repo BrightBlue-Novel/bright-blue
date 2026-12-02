@@ -1,0 +1,18 @@
+---
+layout: null
+---
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>原稿取り込み | Bright Blue</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#0b1628;color:#f0f5ff;font-family:system-ui,sans-serif;line-height:1.8}main{max-width:800px;margin:auto;padding:24px 18px 60px}a{color:#a8dbf5}label{display:block;margin-top:16px}button,select,input,textarea{font:inherit;color:inherit;background:#152841;border:1px solid #36506d;border-radius:8px;padding:10px;max-width:100%}button{margin:8px 0;cursor:pointer}textarea{width:100%;min-height:45vh;resize:vertical;line-height:1.9}p{color:#b5c6db}.actions{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+</style></head><body><main>
+<a href="{{ '/' | relative_url }}">← 作品図書館</a><h1>原稿取り込み</h1>
+<p>TXTを読み込み、本文を編集してからコピーします。このページから原稿を送信・保存・公開することはありません。ページを閉じる前に必要な内容をコピーしてください。</p>
+<label for="file">原稿ファイル</label><input id="file" type="file" accept=".txt,text/plain">
+<label for="encoding">文字コード</label><select id="encoding"><option value="utf-8">UTF-8（標準）</option><option value="shift_jis">Shift_JIS</option></select>
+<div><button id="load" type="button">本文に読み込む</button></div>
+<label for="body">本文（編集可能）</label><textarea id="body" spellcheck="false"></textarea>
+<div class="actions"><button id="copy" type="button">本文をコピー</button><a href="https://app.pagescms.org/" target="_blank" rel="noopener noreferrer">Pages CMSを開く（別タブ）</a></div>
+<p id="status" role="status" aria-live="polite"></p>
+<p>CMSでタイトル・シリーズ・章・掲載順を入力し、本文欄に貼り付けてください。保存操作はCMSで行います。</p>
+</main><script src="{{ '/assets/txt-import.js' | relative_url }}" defer></script></body></html>
