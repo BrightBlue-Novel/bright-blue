@@ -55,13 +55,13 @@
         <button type="button" data-txt="series" data-filename="{{ series.name | escape }}_全話">全話 TXT</button>
         {% assign ordered = series.items | sort: "order" %}
         {% for story in ordered %}{% unless story.chapter and story.chapter != empty %}
-        <p><a href="{{ story.url | relative_url }}">{{ story.title | escape }}</a> <button type="button" data-txt="single" data-title="{{ story.title | escape }}" data-path="{{ story.path | escape }}" data-order="{{ story.order }}" data-filename="{{ story.title | escape }}">TXT</button></p>
+        <p><a href="{{ story.url | relative_url }}">{{ story.title | escape }}</a> <button type="button" data-txt="single" data-title="{{ story.title | escape }}" data-path="{{ story.path | prepend: "content/" | escape }}" data-order="{{ story.order }}" data-filename="{{ story.title | escape }}">TXT</button></p>
         {% endunless %}{% endfor %}
         {% assign chapters = ordered | group_by: "chapter" %}
         {% for chapter in chapters %}{% if chapter.name != empty %}
         <section data-chapter><h4>{{ chapter.name | escape }}</h4>
         <button type="button" data-txt="chapter" data-filename="{{ series.name | escape }}_{{ chapter.name | escape }}">この編のTXT</button>
-        {% for story in chapter.items %}<p><a href="{{ story.url | relative_url }}">{{ story.title | escape }}</a> <button type="button" data-txt="single" data-title="{{ story.title | escape }}" data-path="{{ story.path | escape }}" data-order="{{ story.order }}" data-filename="{{ story.title | escape }}">TXT</button></p>{% endfor %}
+        {% for story in chapter.items %}<p><a href="{{ story.url | relative_url }}">{{ story.title | escape }}</a> <button type="button" data-txt="single" data-title="{{ story.title | escape }}" data-path="{{ story.path | prepend: "content/" | escape }}" data-order="{{ story.order }}" data-filename="{{ story.title | escape }}">TXT</button></p>{% endfor %}
         </section>{% endif %}{% endfor %}
       </article>
       {% else %}<p>作品は準備中です。</p>{% endfor %}
