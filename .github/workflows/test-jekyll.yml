@@ -79,3 +79,19 @@ jobs:
           assert.ok(html.includes('data-path="content/_stories/test-bb-02.md"'));
           assert.ok(fs.existsSync('_site/assets/txt-download.js'));
           JS
+      - name: Verify TXT import editor
+        run: |
+          node - <<'JS'
+          const assert = require('node:assert/strict');
+          const fs = require('node:fs');
+          const {decode} = require('./assets/txt-import.js');
+          const sample = '　日本語の原稿。\n\n　次の段落。\n';
+          assert.equal(decode(Buffer.from(sample)),sample);
+          assert.equal(decode(Buffer.concat([Buffer.from([239,187,191]),Buffer.from(sample)])),sample);
+          assert.equal(decode(Uint8Array.from([0x82,0xa0]),'shift_jis'),'あ');
+          assert.throws(()=>decode(Uint8Array.from([0xff])));
+          const html=fs.readFileSync('_site/author/import/index.html','utf8');
+          for(const id of ['file','encoding','load','body','copy','status']) assert.ok(html.includes('id="'+id+'"'),id);
+          assert.ok(html.includes('assets/txt-import.js'));
+          assert.ok(fs.existsSync('_site/assets/txt-import.js'));
+          JS
