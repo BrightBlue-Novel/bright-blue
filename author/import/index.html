@@ -5,13 +5,19 @@ layout: null
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>原稿取り込み | Bright Blue</title>
 <style>
 :root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#0b1628;color:#f0f5ff;font-family:system-ui,sans-serif;line-height:1.8}main{max-width:800px;margin:auto;padding:24px 18px 60px}a{color:#a8dbf5}label{display:block;margin-top:16px}button,select,input,textarea{font:inherit;color:inherit;background:#152841;border:1px solid #36506d;border-radius:8px;padding:10px;max-width:100%}button{margin:8px 0;cursor:pointer}textarea{width:100%;min-height:45vh;resize:vertical;line-height:1.9}p{color:#b5c6db}.actions{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+#preview{max-width:740px;margin:24px auto;padding:32px 22px 72px;line-height:1.9;border:1px solid #36506d;border-radius:8px}#preview header{border-bottom:1px solid #36506d;padding-bottom:24px;margin-bottom:32px}#preview h2{font-size:clamp(1.5rem,5vw,2.2rem);overflow-wrap:anywhere}#preview-body{white-space:pre-wrap;overflow-wrap:anywhere;font-family:"Yu Mincho","Hiragino Mincho ProN",serif;font-size:1.08rem;line-height:2.1}input[type=text]{width:100%}
 </style></head><body><main>
 <a href="{{ '/' | relative_url }}">← 作品図書館</a><h1>原稿取り込み</h1>
 <p>TXTを読み込み、本文を編集してからコピーします。このページから原稿を送信・保存・公開することはありません。ページを閉じる前に必要な内容をコピーしてください。</p>
 <label for="file">原稿ファイル</label><input id="file" type="file" accept=".txt,text/plain">
 <label for="encoding">文字コード</label><select id="encoding"><option value="utf-8">UTF-8（標準）</option><option value="shift_jis">Shift_JIS</option></select>
 <div><button id="load" type="button">本文に読み込む</button></div>
+<label for="story-title">タイトル（試読用）</label><input id="story-title" type="text">
+<label for="story-series">シリーズ名（試読用）</label><input id="story-series" type="text">
+<label for="story-chapter">章・編（任意・試読用）</label><input id="story-chapter" type="text">
 <label for="body">本文（編集可能）</label><textarea id="body" spellcheck="false"></textarea>
+<button id="preview-toggle" type="button" aria-expanded="false" aria-controls="preview">公開前プレビュー</button>
+<section id="preview" hidden aria-label="公開前プレビュー"><p>試読表示（未公開・本文はプレーンテキスト表示）</p><header><p id="preview-meta"></p><h2 id="preview-title"></h2></header><article id="preview-body"></article></section>
 <div class="actions"><button id="copy" type="button">本文をコピー</button><a href="https://app.pagescms.org/" target="_blank" rel="noopener noreferrer">Pages CMSを開く（別タブ）</a></div>
 <p id="status" role="status" aria-live="polite"></p>
 <p>CMSでタイトル・シリーズ・章・掲載順を入力し、本文欄に貼り付けてください。保存操作はCMSで行います。</p>
